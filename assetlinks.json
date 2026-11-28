@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.vasubhati708_gif.twa",
+        "sha256_cert_fingerprints": ["D0:59:AD:15:55:93:04:3F:1B:91:5E:90:3F:DA:DF:73:BB:91:97:BE:27:65:8A:08:F1:D6:66:12:18:00:4D:EE"]
+      }
+    }]
