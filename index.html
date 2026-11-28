@@ -350,4 +350,15 @@
     });
 
     soundBtn.addEventListener("click", () => {
-      soundOn = !soundOn;
+      soundOn = !soundOn; 
+
+            soundBtn.textContent = soundOn ? "Sound: ON" : "Sound: OFF";
+    });
+
+    resetBtn.addEventListener("click", init);
+    init();
+  </script>
+</body>
+</html>
+
+ 
