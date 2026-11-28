@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Simple Tic-Tac-Toe</title>
+  <link rel="manifest" href="vasu.json" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("vasu.js");
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121212;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 16px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.8rem;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      background: #2a2a2a;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    #status {
+      font-size: 1.2rem;
+      margin-bottom: 16px;
+      min-height: 1.5em;
+      font-weight: 600;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: min(90vw, 340px);
+      height: min(90vw, 340px);
+    }
+    .cell {
+      background: #1e1e1e;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(2.5rem, 12vw, 4rem);
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+    .cell.x { color: #38bdf8; }
+    .cell.o { color: #f87171; }
+    .cell.win { background: #1e3a8a; }
+    #reset {
+      margin-top: 20px;
+      background: #10b981;
+      border: none;
+      font-weight: 600;
+      padding: 12px 24px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Simple Tic-Tac-Toe</h1>
+  <div class="controls">
+    <button id="mode-ai" class="active">vs Bot</button>
+    <button id="mode-2p">2 Players</button>
+  </div>
+  <div id="status">Player X's turn</div>
+  <div class="board" id="board"></div>
+  <button id="reset">Restart Game</button>
+
+  <script>
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const resetBtn = document.getElementById("reset");
+    const modeAiBtn = document.getElementById("mode-ai");
+    const mode2pBtn = document.getElementById("mode-2p");
+
+    let board = Array(9).fill("");
+    let currentPlayer = "X";
+    let gameActive = true;
+    let vsAI = true;
+
+    const winPatterns = [
+      "0,1,2", "3,4,5", "6,7,8",
+      "0,3,6", "1,4,7", "2,5,8",
+      "0,4,8", "2,4,6"
+    ].map(str => str.split(",").map(Number));
+
+    function init() {
+      boardEl.innerHTML = "";
+      board = Array(9).fill("");
+      currentPlayer = "X";
+      gameActive = true;
+      statusEl.textContent = "Player X's turn";
+
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.index = i;
+        cell.addEventListener("click", () => handleMove(i));
+        boardEl.appendChild(cell);
+      }
+    }
+
+    function handleMove(index) {
+      if (!gameActive || board[index] !== "") return;
+      if (vsAI && currentPlayer === "O") return;
+
+      makeMove(index, currentPlayer);
+      if (!gameActive) return;
+
+      if (vsAI && currentPlayer === "O") {
+        setTimeout(aiMove, 250);
+      }
+    }
+
+    function makeMove(index, player) {
+      board[index] = player;
+      const cell = boardEl.children[index];
+      cell.textContent = player;
+      cell.classList.add(player.toLowerCase());
+
+      const winCombo = checkWin(player);
+      if (winCombo) {
+        statusEl.textContent = `Player ${player} wins!`;
+        winCombo.forEach(i => boardEl.children[i].classList.add("win"));
+        gameActive = false;
+        return;
+      }
+
+      if (!board.includes("")) {
+        statusEl.textContent = "It's a draw!";
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = player === "X" ? "O" : "X";
+      statusEl.textContent = `Player ${currentPlayer}'s turn`;
+    }
+
+    function aiMove() {
+      if (!gameActive) return;
+      const empty = board.map((v, i) => (v === "" ? i : null)).filter(v => v !== null);
+      if (empty.length === 0) return;
+
+      for (const mark of ["O", "X"]) {
+        for (const i of empty) {
+          board[i] = mark;
+          if (checkWin(mark)) {
+            board[i] = "";
+            makeMove(i, "O");
+            return;
+          }
+          board[i] = "";
+        }
+      }
+
+      const choice = empty.includes(4) ? 4 : empty[Math.floor(Math.random() * empty.length)];
+      makeMove(choice, "O");
+    }
+
+    function checkWin(player) {
+      return winPatterns.find(pattern => pattern.every(i => board[i] === player)) || null;
+    }
+
+    modeAiBtn.addEventListener("click", () => {
+      vsAI = true;
+      modeAiBtn.classList.add("active");
+      mode2pBtn.classList.remove("active");
+      init();
+    });
+
+    mode2pBtn.addEventListener("click", () => {
+      vsAI = false;
+      mode2pBtn.classList.add("active");
+      modeAiBtn.classList.remove("active");
+      init();
+    });
+
+    resetBtn.addEventListener("click", init);
+    init();
+  </script>
+</body>
+</html>
+
